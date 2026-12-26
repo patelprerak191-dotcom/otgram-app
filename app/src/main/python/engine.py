@@ -389,11 +389,20 @@ def patch_fast_aes():
         fast_pt = bytes(FastAes.decryptIge(fast_ct, test_key, test_iv))
 
         if fast_ct == ref_ct and fast_pt == test_pt:
+            _orig_enc = tg_aes.AES.encrypt_ige
+            _orig_dec = tg_aes.AES.decrypt_ige
+
             def _enc(plain_text, key, iv):
-                return bytes(FastAes.encryptIge(bytes(plain_text), bytes(key), bytes(iv)))
+                pt = bytes(plain_text)
+                if len(pt) % 16 != 0:
+                    return _orig_enc(pt, key, iv)
+                return bytes(FastAes.encryptIge(pt, bytes(key), bytes(iv)))
 
             def _dec(cipher_text, key, iv):
-                return bytes(FastAes.decryptIge(bytes(cipher_text), bytes(key), bytes(iv)))
+                ct = bytes(cipher_text)
+                if len(ct) % 16 != 0:
+                    return _orig_dec(ct, key, iv)
+                return bytes(FastAes.decryptIge(ct, bytes(key), bytes(iv)))
 
             tg_aes.AES.encrypt_ige = staticmethod(_enc)
             tg_aes.AES.decrypt_ige = staticmethod(_dec)
